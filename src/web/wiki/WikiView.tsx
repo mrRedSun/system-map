@@ -9,14 +9,14 @@ import type { SystemModel } from '../../shared/model';
 import { useApp } from '@/app-context';
 import { EntityIcon } from '@/components/EntityIcon';
 import { EntityLink } from '@/components/EntityLink';
-import { Markdown } from '@/components/Markdown';
+import { CodeText, InlineMarkdown, Markdown } from '@/components/Markdown';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { GraphView } from '@/graph/GraphView';
 import { hostLabel } from '@/graph/apps';
 import { HealthDot } from '@/graph/nodes';
 import { healthAtom, healthStateOf } from '@/lib/health';
-import { displayName, indexModel } from '@/lib/model-index';
+import { displayName, indexModel, purposeOf } from '@/lib/model-index';
 import { formatHash, WIKI_INDEXES, type WikiIndex } from '@/lib/router';
 import { cn } from '@/lib/utils';
 import { HealthTab } from '@/panel/health';
@@ -390,27 +390,63 @@ function Prose({ children }: { children?: string }) {
   return <Markdown className="wiki-prose text-[15px] leading-relaxed">{children}</Markdown>;
 }
 
-function SimpleTable({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
+/** A page section that exists only when its text does. */
+function ProseSection({ title, text }: { title: string; text?: string }) {
+  if (!text?.trim()) return null;
+  return (
+    <>
+      <H2>{title}</H2>
+      <Prose>{text}</Prose>
+    </>
+  );
+}
+
+function Summary({ text }: { text?: string }) {
+  if (!text) return <span className="text-muted-foreground italic">No summary yet</span>;
+  return <InlineMarkdown>{text}</InlineMarkdown>;
+}
+
+function Purpose({ text }: { text?: string }) {
+  if (!text) return <span className="text-muted-foreground">—</span>;
+  return <InlineMarkdown>{text}</InlineMarkdown>;
+}
+
+/** With `head`, the columns are named; without it, the first cell of each row names the row. */
+function SimpleTable({
+  head,
+  label,
+  rows,
+}: {
+  rows: React.ReactNode[][];
+} & ({ head: string[]; label?: undefined } | { head?: undefined; label: string })) {
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-          <tr>
-            {head.map((h) => (
-              <th key={h} className="px-3 py-2 font-medium">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
+      <table className="w-full text-sm" aria-label={label}>
+        {head && (
+          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+            <tr>
+              {head.map((h) => (
+                <th key={h} className="px-3 py-2 font-medium">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-t align-top">
-              {r.map((c, j) => (
-                <td key={j} className="px-3 py-2">
-                  {c}
-                </td>
-              ))}
+            <tr key={i} className={cn('align-top', (head || i > 0) && 'border-t')}>
+              {r.map((c, j) =>
+                !head && j === 0 ? (
+                  <th key={j} scope="row" className="px-3 py-2 text-left font-normal">
+                    {c}
+                  </th>
+                ) : (
+                  <td key={j} className="px-3 py-2">
+                    {c}
+                  </td>
+                ),
+              )}
             </tr>
           ))}
         </tbody>
@@ -457,7 +493,9 @@ function HomePage() {
       <Title
         sub={
           model.meta.description ? (
-            <p className="text-muted-foreground">{model.meta.description}</p>
+            <p className="text-muted-foreground">
+              <InlineMarkdown>{model.meta.description}</InlineMarkdown>
+            </p>
           ) : undefined
         }
       >
@@ -516,7 +554,9 @@ function HomePage() {
               <Badge variant="secondary">{g.apps.length}</Badge>
             </div>
             {g.stack?.summary ? (
-              <p className="text-sm text-muted-foreground">{g.stack.summary}</p>
+              <p className="text-sm text-muted-foreground">
+                <InlineMarkdown links={false}>{g.stack.summary}</InlineMarkdown>
+              </p>
             ) : g.stack ? (
               <p className="text-sm text-muted-foreground italic">No summary yet.</p>
             ) : (
@@ -639,7 +679,7 @@ function StackPage({ id }: { id: string }) {
             const url = a.urls?.find((u) => !u.internal) ?? a.urls?.[0];
             return [
               <EntityLink key="n" id={a.id} />,
-              a.summary ?? <span className="text-muted-foreground italic">No summary yet</span>,
+              <Summary key="s" text={a.summary} />,
               <span key="h" className="font-mono text-xs whitespace-nowrap">
                 {hostLabel(node) ?? a.node}
               </span>,
@@ -705,7 +745,7 @@ function ServicePage({ service: s }: { service: Service }) {
         {s.name}
       </Title>
       <Lead text={s.summary} field="summary" />
-      {s.description && <p className="mt-3 text-sm text-muted-foreground">{s.description}</p>}
+      <ProseSection title="How it works" text={s.description} />
 
       <H2>Where it runs</H2>
       <p className="text-sm">
@@ -790,7 +830,7 @@ function ServicePage({ service: s }: { service: Service }) {
             ) : (
               <span key="t">{c.target}</span>
             ),
-            c.purpose ?? <span className="text-muted-foreground">—</span>,
+            <Purpose key="p" text={c.purpose} />,
             <span key="v" className="text-xs text-muted-foreground">
               {[
                 c.via,
@@ -812,7 +852,7 @@ function ServicePage({ service: s }: { service: Service }) {
           head={['App', 'Why']}
           rows={callers.map(({ from, call }) => [
             <EntityLink key="f" id={from.id} />,
-            call.purpose ?? <span className="text-muted-foreground">—</span>,
+            <Purpose key="p" text={call.purpose} />,
           ])}
         />
       )}
@@ -838,6 +878,7 @@ function ServicePage({ service: s }: { service: Service }) {
 
       <BackupsAndJobs backups={m.backups} jobs={jobs} serviceBackup={s.backup} />
       <Secrets secrets={s.secrets} />
+      <ProseSection title="Notes" text={s.notes} />
       <RulesAndHowTos policies={m.policies} procedures={m.procedures} articles={m.articles} />
       <Timeline history={m.history} />
       <Questions questions={m.questions} />
@@ -880,11 +921,11 @@ function NodePage({ node: n }: { node: Node }) {
         {n.name ?? n.id}
       </Title>
       <Lead text={n.summary} field="summary" />
-      {n.description && <p className="mt-3 text-sm text-muted-foreground">{n.description}</p>}
+      <ProseSection title="How it works" text={n.description} />
 
       <H2>Facts</H2>
       <SimpleTable
-        head={['', '']}
+        label="Facts"
         rows={[
           ...(n.parent ? [['Inside', <EntityLink key="p" id={n.parent} />]] : []),
           ...(n.hostname ? [['Hostname', <code key="h">{n.hostname}</code>]] : []),
@@ -924,7 +965,7 @@ function NodePage({ node: n }: { node: Node }) {
           head={['Machine', 'What it is for']}
           rows={children.map((c) => [
             <EntityLink key="c" id={c.id} />,
-            c.summary ?? <span className="text-muted-foreground italic">No summary yet</span>,
+            <Summary key="s" text={c.summary} />,
           ])}
         />
       )}
@@ -934,7 +975,7 @@ function NodePage({ node: n }: { node: Node }) {
             head={['App', 'What it does']}
             rows={apps.map((a) => [
               <EntityLink key="a" id={a.id} />,
-              a.summary ?? <span className="text-muted-foreground italic">No summary yet</span>,
+              <Summary key="s" text={a.summary} />,
             ])}
           />
         </div>
@@ -976,6 +1017,7 @@ function NodePage({ node: n }: { node: Node }) {
       )}
       <BackupsAndJobs backups={m.backups} jobs={jobs} />
       <Secrets secrets={n.secrets} />
+      <ProseSection title="Notes" text={n.notes} />
       <RulesAndHowTos policies={m.policies} procedures={m.procedures} articles={m.articles} />
       <Timeline history={m.history} />
       <Questions questions={m.questions} />
@@ -1004,13 +1046,15 @@ function ArticlePage({ article: a }: { article: SystemModel['articles'][number] 
 function EntityPage({ id }: { id: string }) {
   const { index } = useApp();
   const ref = index.byId.get(id)!;
+  const purpose = purposeOf(ref);
   return (
     <>
       <Crumbs trail={[{ label: displayName(ref) }]} />
       <Title id={id} actions={<GraphLink id={id} mode="infra" />}>
-        {displayName(ref)}
+        <CodeText>{displayName(ref)}</CodeText>
       </Title>
-      <OverviewTab id={id} />
+      {purpose && <Lead text={purpose} field="summary" />}
+      <OverviewTab id={id} collapse={false} />
     </>
   );
 }
@@ -1180,7 +1224,7 @@ function BackupsAndJobs({
             rows={jobs.map((j) => [
               <EntityLink key="j" id={j.id} />,
               <code key="s">{j.schedule}</code>,
-              j.purpose ?? '—',
+              <Purpose key="p" text={j.purpose} />,
             ])}
           />
         </div>
@@ -1200,7 +1244,7 @@ function Secrets({ secrets }: { secrets?: readonly { path: string; purpose?: str
           <code key="p" className="break-all">
             {x.path}
           </code>,
-          x.purpose ?? '—',
+          <Purpose key="w" text={x.purpose} />,
         ])}
       />
     </>

@@ -1,5 +1,6 @@
 import { useApp } from '@/app-context';
 import { EntityIcon } from '@/components/EntityIcon';
+import { CodeText } from '@/components/Markdown';
 import { HealthDot } from '@/graph/nodes';
 import { displayName, isDimmed } from '@/lib/model-index';
 import { cn } from '@/lib/utils';
@@ -30,7 +31,9 @@ export function EntityLink({
       )}
     >
       {showIcon && <EntityIcon entity={ref} className="size-3.5 shrink-0 text-muted-foreground" />}
-      <span className="truncate">{name}</span>
+      <span className="truncate">
+        <CodeText>{name}</CodeText>
+      </span>
       {showId && name !== id && (
         <span className="truncate font-mono text-xs text-muted-foreground">{id}</span>
       )}

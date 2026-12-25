@@ -71,6 +71,20 @@ export function displayName(ref: EntityRef | undefined): string {
   return ref.id;
 }
 
+/** A text field of an entity; undefined when it is missing, blank or (unknown key) not text. */
+export function textOf(ref: EntityRef, field: string): string | undefined {
+  const v = (ref.entity as Record<string, unknown>)[field];
+  return typeof v === 'string' && v.trim() ? v : undefined;
+}
+
+/**
+ * One line on what the entity is for. A history entry has none: its `summary` is the changelog
+ * text itself.
+ */
+export function purposeOf(ref: EntityRef): string | undefined {
+  return ref.section === 'history' ? undefined : textOf(ref, 'summary');
+}
+
 export type Status = 'running' | 'stopped' | 'deliberately-stopped' | 'retired';
 
 export function statusOf(entity: AnyEntity): Status | undefined {

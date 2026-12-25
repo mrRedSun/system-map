@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { useApp } from '@/app-context';
 import { EntityLink } from '@/components/EntityLink';
-import { Markdown, safeUrl } from '@/components/Markdown';
+import { CodeText, InlineMarkdown, Markdown, safeUrl } from '@/components/Markdown';
 
 /** Keys whose string values are markdown. */
 const MARKDOWN_KEYS = new Set([
@@ -23,6 +23,7 @@ const REF_KEYS = new Set([
   'node',
   'target',
   'service',
+  'stack',
   'kuma',
   'scope',
   'applies_to',
@@ -30,7 +31,38 @@ const REF_KEYS = new Set([
   'refs',
 ]);
 
-const label = (key: string) => key.replace(/_/g, ' ');
+/** Keys whose strings are shown as written, apart from quoted code: `*` and `\` have a meaning. */
+const VERBATIM_KEYS = new Set(['command', 'schedule', 'source', 'upstream']);
+
+/** Keys whose strings use backticks as syntax (Traefik rules, firewall expressions). */
+const RAW_KEYS = new Set(['paths', 'expression']);
+
+/** Words in field names that are not written the way they are spelled in the data. */
+const WORDS: Record<string, string> = {
+  cidr: 'CIDR',
+  cpu: 'CPU',
+  dhcp: 'DHCP',
+  dns: 'DNS',
+  gib: 'GiB',
+  id: 'ID',
+  ips: 'IPs',
+  mac: 'MAC',
+  mib: 'MiB',
+  nic: 'NIC',
+  os: 'OS',
+  ram: 'RAM',
+  url: 'URL',
+  urls: 'URLs',
+  vlan: 'VLAN',
+  vmid: 'VMID',
+};
+
+/** `nic_flag` → "NIC flag" (CSS capitalizes the rest). */
+export const fieldLabel = (key: string) =>
+  key
+    .split('_')
+    .map((word) => WORDS[word] ?? word)
+    .join(' ');
 
 /** Generic, read-only rendering of any data value, with ids turned into links. */
 export function Value({ value, field }: { value: unknown; field?: string }) {
@@ -60,6 +92,10 @@ export function Value({ value, field }: { value: unknown; field?: string }) {
         );
       }
     }
+    if (/[\s`]/.test(value) && !(field && RAW_KEYS.has(field))) {
+      const Text = field && VERBATIM_KEYS.has(field) ? CodeText : InlineMarkdown;
+      return <Text className="break-words">{value}</Text>;
+    }
     const mono = /[/:.=]|^\d/.test(value) && !value.includes(' ');
     return (
       <span className={mono ? 'font-mono text-[13px] break-all' : 'break-words'}>{value}</span>
@@ -71,7 +107,10 @@ export function Value({ value, field }: { value: unknown; field?: string }) {
       return (
         <span className="flex flex-wrap gap-1">
           {value.map((v, i) => (
-            <span key={i} className="rounded-md bg-muted px-1.5 py-0.5 text-[13px]">
+            <span
+              key={i}
+              className="rounded-md bg-muted px-1.5 py-0.5 text-[13px] [&_code]:bg-background"
+            >
               <Value value={v} field={field} />
             </span>
           ))}
@@ -115,7 +154,7 @@ export function FieldList({
       {entries.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="pt-0.5 text-xs font-medium text-muted-foreground capitalize">
-            {label(k)}
+            {fieldLabel(k)}
           </dt>
           <dd className="min-w-0">
             <Value value={v} field={k} />

@@ -12,11 +12,10 @@ export function wikiLinks(text: string | undefined): string[] {
   return [...text.matchAll(WIKILINK)].map((m) => m[1]!);
 }
 
-/** Markdown fields per section, as paths inside the entity. `notes` and `summary` apply to all. */
+/** Markdown fields per section, as paths inside the entity. `notes`, `summary` and `description` apply to all. */
 export const MARKDOWN_FIELDS: Record<string, readonly PathSegment[][]> = {
   policies: [['rule'], ['why']],
   procedures: [['body']],
-  stacks: [['description']],
   nodes: [
     ['backup', 'notes'],
     ['firewall', 'notes'],
@@ -28,4 +27,8 @@ export const MARKDOWN_FIELDS: Record<string, readonly PathSegment[][]> = {
   articles: [['body']],
 };
 
-export const COMMON_MARKDOWN_FIELDS: readonly PathSegment[][] = [['notes'], ['summary']];
+export const COMMON_MARKDOWN_FIELDS: readonly PathSegment[][] = [
+  ['notes'],
+  ['summary'],
+  ['description'],
+];

@@ -2,6 +2,7 @@ import type { SystemModel } from '../../shared/model';
 import { useApp } from '@/app-context';
 import { EntityLink } from '@/components/EntityLink';
 import { Empty, Section, Value } from '@/components/Fields';
+import { InlineMarkdown } from '@/components/Markdown';
 import { Badge } from '@/components/ui/badge';
 import { dnsRecordsFor, hostChain } from '@/lib/model-index';
 
@@ -46,7 +47,7 @@ export function PortsTable({ ports }: { ports: NonNullable<Service['ports']> }) 
           <Cell mono>{p.bind}</Cell>
           <Cell>{p.exposure && <Badge variant="outline">{p.exposure}</Badge>}</Cell>
           <Cell>{p.auth}</Cell>
-          <Cell>{p.purpose}</Cell>
+          <Cell>{p.purpose && <InlineMarkdown>{p.purpose}</InlineMarkdown>}</Cell>
         </tr>
       ))}
     </Table>
@@ -207,7 +208,7 @@ export function NetworkTab({ id }: { id: string }) {
                   </Cell>
                   <Cell>{c.via}</Cell>
                   <Cell mono>{c.port}</Cell>
-                  <Cell>{c.purpose}</Cell>
+                  <Cell>{c.purpose && <InlineMarkdown>{c.purpose}</InlineMarkdown>}</Cell>
                 </tr>
               ))}
             </Table>

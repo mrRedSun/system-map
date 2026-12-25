@@ -82,7 +82,7 @@ part, and `articles` holds hand-written pages:
 services:
   - id: sonarr
     summary: Finds TV episodes you want and sends them to qBittorrent. # what it does for you
-    description: Sonarr v4, SQLite, API key in .env # technical detail stays here
+    description: Sonarr v4, SQLite, API key in `.env` # markdown: how it works, in detail
 
 nodes:
   - id: ct-media
@@ -104,9 +104,11 @@ articles: # hand-written pages, listed in `order`, then file order
       Markdown. [[traefik]] links to Traefik's page.
 ```
 
-- `summary` is one or two sentences in plain language; keep it short, it leads the page and fills
-  tables.
-- `[[id]]` works in every markdown field (`notes`, `summary`, stack `description`, policy `rule` and
+- `summary` is one or two sentences in plain language; keep it short (up to about 160 characters).
+  It is the subtitle of the detail panel, leads the wiki page and fills tables.
+- `description` is markdown of any length: how it works. The detail panel and the wiki show it under
+  "How it works", and `notes` under "Notes".
+- `[[id]]` works in every markdown field (`notes`, `summary`, `description`, policy `rule` and
   `why`, procedure and article `body`, backup `restore`, history `rollback`, nested `notes`). The id
   must exist; an unknown one is an error with file and line.
 - The coverage page (`#/wiki/ref/coverage`) lists apps, machines and stacks without a `summary`.
@@ -148,6 +150,6 @@ The app lists problems prominently, and `npm run validate` prints them.
 - `monitors[].active` defaults to true.
 - Two calls from the same service to the same target are one edge in the Apps graph, with a count
   and both purposes.
-- Markdown fields (`notes`, `rule`, `body`, `summary`, `restore`, `rollback`, `meta.conventions`)
-  render without raw HTML. Links must be `http(s)`.
+- Markdown fields (`description`, `notes`, `rule`, `body`, `summary`, `restore`, `rollback`,
+  `meta.conventions`) render without raw HTML. Links must be `http(s)`.
 - Never put secret values in the data. `secrets[]` holds paths and purposes only.

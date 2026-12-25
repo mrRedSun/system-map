@@ -80,6 +80,15 @@ describe('wiki data contract', () => {
     );
   });
 
+  it('checks [[id]] links in the description of any entity', () => {
+    const model = build(yaml`
+      version: 1
+      nodes:
+        - { id: pve, kind: host, description: 'Hosts [[ct-nope]].' }
+    `);
+    expect(model.problems.map((p) => p.message)).toEqual(['`pve` references unknown id `ct-nope`']);
+  });
+
   it('finds links only in id form', () => {
     expect(wikiLinks('a [[x-1]] b [[Not An Id]] [[ -f x ]] [[y]]')).toEqual(['x-1', 'y']);
     expect(wikiLinks(undefined)).toEqual([]);

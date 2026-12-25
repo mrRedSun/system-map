@@ -5,7 +5,7 @@ import type { SectionKey } from '../../shared/schema';
 import { useApp } from '@/app-context';
 import { EntityLink } from '@/components/EntityLink';
 import { Empty, Section, Value } from '@/components/Fields';
-import { Markdown } from '@/components/Markdown';
+import { CodeText, InlineMarkdown, Markdown } from '@/components/Markdown';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Cell, FirewallTable, RouteCard, Table } from '@/panel/network';
@@ -244,13 +244,17 @@ export function JobsView() {
               <tr key={j.id}>
                 <Cell>
                   <EntityLink id={j.id} showIcon={false} />
-                  {j.purpose && <div className="text-xs text-muted-foreground">{j.purpose}</div>}
+                  {j.purpose && (
+                    <div className="text-xs text-muted-foreground">
+                      <InlineMarkdown>{j.purpose}</InlineMarkdown>
+                    </div>
+                  )}
                 </Cell>
                 <Cell>
                   <EntityLink id={j.node} />
                 </Cell>
                 <Cell mono>{j.schedule}</Cell>
-                <Cell mono>{j.command}</Cell>
+                <Cell mono>{j.command && <CodeText>{j.command}</CodeText>}</Cell>
                 <Cell>{j.notifies === undefined ? undefined : <Value value={j.notifies} />}</Cell>
               </tr>
             ))}
@@ -268,7 +272,9 @@ export function JobsView() {
                 {b.encrypted && <Badge variant="secondary">encrypted</Badge>}
                 {b.offsite === false && <Badge variant="outline">local only</Badge>}
               </div>
-              <div>{b.what}</div>
+              <div>
+                <InlineMarkdown>{b.what}</InlineMarkdown>
+              </div>
               <div className="font-mono text-xs text-muted-foreground">
                 → {b.to}
                 {b.schedule && ` · ${b.schedule}`}
@@ -311,7 +317,7 @@ export function PoliciesView() {
             {p.why && (
               <div className="text-sm text-muted-foreground">
                 <span className="font-medium">Why: </span>
-                {p.why}
+                <InlineMarkdown>{p.why}</InlineMarkdown>
               </div>
             )}
             {p.scope && p.scope.length > 0 && (
@@ -366,7 +372,7 @@ export function QuestionsView() {
       {model.open_questions.map((q) => (
         <Card key={q.id} className="flex flex-col gap-2">
           <a href={hrefFor(q.id)} className="font-medium hover:underline">
-            {q.question}
+            <InlineMarkdown links={false}>{q.question}</InlineMarkdown>
           </a>
           {q.notes && <Markdown>{q.notes}</Markdown>}
           {q.refs && q.refs.length > 0 && (
@@ -396,7 +402,7 @@ export function ProblemList({ problems }: { problems: Problem[] }) {
               )}
             />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="break-words">{p.message}</span>
+              <CodeText className="break-words">{p.message}</CodeText>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {p.file && (
                   <span className="font-mono">

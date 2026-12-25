@@ -187,7 +187,8 @@
 .markdown > * + * {
   margin-top: 0.6em;
 }
-.markdown a {
+.markdown a,
+.markdown-inline a {
   color: var(--edge-calls);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -200,12 +201,16 @@
   list-style: decimal;
   padding-left: 1.25rem;
 }
-.markdown code {
+.markdown code,
+.markdown-inline code {
   font-family: var(--font-mono);
   font-size: 0.85em;
   background: var(--muted);
   border-radius: 0.3rem;
   padding: 0.1em 0.3em;
+}
+.markdown-inline code {
+  overflow-wrap: anywhere;
 }
 .markdown pre {
   overflow-x: auto;

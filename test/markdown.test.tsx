@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Markdown, safeUrl } from '../src/web/components/Markdown.js';
+import { CodeText, InlineMarkdown, Markdown, safeUrl } from '../src/web/components/Markdown.js';
 
 const html = (md: string) => renderToStaticMarkup(<Markdown>{md}</Markdown>);
 
@@ -40,5 +40,30 @@ describe('Markdown', () => {
     expect(out).toContain('sonarr');
     expect(out).not.toContain('[[');
     expect(out).not.toContain('javascript');
+  });
+});
+
+describe('InlineMarkdown and CodeText', () => {
+  const inline = (md: string, links = true) =>
+    renderToStaticMarkup(<InlineMarkdown links={links}>{md}</InlineMarkdown>);
+
+  it('formats inline and never produces blocks', () => {
+    const out = inline('1. `a` **b**\n\n# c\n- d');
+    expect(out).toContain('1. <code>a</code> <strong>b</strong> # c - d');
+    expect(out).not.toMatch(/<(p|ol|ul|li|h1|div)\b/);
+  });
+
+  it('is as strict about links and HTML as Markdown', () => {
+    const out = inline('[a](javascript:alert(1)) <img src=x onerror=alert(1)>');
+    expect(out).not.toMatch(/<img|<a |javascript/);
+  });
+
+  it('can leave links out, for text inside a link', () => {
+    expect(inline('[a](https://example.net/) [[sonarr]]', false)).not.toContain('<a');
+  });
+
+  it('CodeText formats only code spans', () => {
+    const out = renderToStaticMarkup(<CodeText>{'`x` *.a *.b C:\\_d &amp; [e](f)'}</CodeText>);
+    expect(out).toContain('<code>x</code> *.a *.b C:\\_d &amp;amp; [e](f)');
   });
 });

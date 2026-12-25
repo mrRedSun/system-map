@@ -4,8 +4,10 @@ import { EDGE_KINDS, type Edge, type EdgeKind, type SystemModel } from '../../sh
 import { useApp } from '@/app-context';
 import { EntityLink } from '@/components/EntityLink';
 import { Empty, FieldList, Section } from '@/components/Fields';
-import { Markdown } from '@/components/Markdown';
+import { ExpandableText } from '@/components/ExpandableText';
+import { CodeText, InlineMarkdown, Markdown } from '@/components/Markdown';
 import { Button } from '@/components/ui/button';
+import { purposeOf, textOf } from '@/lib/model-index';
 import { formatHash } from '@/lib/router';
 
 const OUT_LABEL: Record<EdgeKind, string> = {
@@ -41,26 +43,48 @@ export function EntityProblems({ id }: { id: string }) {
           <span className={p.severity === 'error' ? 'text-destructive' : 'text-muted-foreground'}>
             {p.severity}
           </span>
-          <span className="min-w-0 break-words">{p.message}</span>
+          <CodeText className="min-w-0 break-words">{p.message}</CodeText>
         </div>
       ))}
     </a>
   );
 }
 
-const HEADER_KEYS = ['id', 'name', 'title', 'description', 'notes', 'question'];
+/** Fields shown in the header or in their own section, so not in the facts list. */
+const SHOWN_ELSEWHERE = ['id', 'name', 'title', 'description', 'notes', 'question'];
 
-export function OverviewTab({ id }: { id: string }) {
+/** `collapse` shortens long texts; the wiki turns it off, because it is also printed. */
+export function OverviewTab({ id, collapse = true }: { id: string; collapse?: boolean }) {
   const { index } = useApp();
   const ref = index.byId.get(id);
   if (!ref) return null;
-  const e = ref.entity as Record<string, unknown>;
+  const question = textOf(ref, 'question');
+  const prose = (title: string, text: string | undefined) =>
+    text && (
+      <Section title={title}>
+        {collapse ? (
+          <ExpandableText key={id} title={title}>
+            {text}
+          </ExpandableText>
+        ) : (
+          <Markdown>{text}</Markdown>
+        )}
+      </Section>
+    );
   return (
     <div className="flex flex-col gap-5">
       <EntityProblems id={id} />
-      {typeof e.question === 'string' && <p className="text-base font-medium">{e.question}</p>}
-      {typeof e.notes === 'string' && <Markdown>{e.notes}</Markdown>}
-      <FieldList data={e} omit={HEADER_KEYS} />
+      {question && (
+        <p className="text-base font-medium">
+          <InlineMarkdown>{question}</InlineMarkdown>
+        </p>
+      )}
+      {prose('How it works', textOf(ref, 'description'))}
+      <FieldList
+        data={ref.entity as Record<string, unknown>}
+        omit={purposeOf(ref) ? [...SHOWN_ELSEWHERE, 'summary'] : SHOWN_ELSEWHERE}
+      />
+      {prose('Notes', textOf(ref, 'notes'))}
     </div>
   );
 }

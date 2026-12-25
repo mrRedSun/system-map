@@ -11,7 +11,7 @@ COPY src ./src
 RUN npm run build
 
 # --- Runtime: distroless Node 22, non-root, no shell ---
-FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:39c66687298417dbf3ff2fb8b6012c20554494e16414ef7afd07b9abbb45b501
+FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="system-map" \
       org.opencontainers.image.description="Interactive, read-only map of a self-hosted server, rendered from YAML" \

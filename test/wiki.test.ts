@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildModel } from '../src/server/model/build.js';
+import { collectRefs } from '../src/server/model/references.js';
 import { wikiLinks } from '../src/shared/wikilinks.js';
 import { indexModel } from '../src/web/lib/model-index.js';
 import {
@@ -92,6 +93,115 @@ describe('wiki data contract', () => {
   it('finds links only in id form', () => {
     expect(wikiLinks('a [[x-1]] b [[Not An Id]] [[ -f x ]] [[y]]')).toEqual(['x-1', 'y']);
     expect(wikiLinks(undefined)).toEqual([]);
+  });
+
+  it('ignores [[id]] inside inline code spans and fenced code blocks', () => {
+    expect(wikiLinks('(`[[dismiss]]`: app, id, reason)')).toEqual([]);
+    expect(wikiLinks('See [[pve]] and `[[dismiss]]` and [[svc-traefik]]')).toEqual([
+      'pve',
+      'svc-traefik',
+    ]);
+    expect(wikiLinks('`[[dismiss]]`[[pve]]`[[other]]`')).toEqual(['pve']);
+    expect(wikiLinks('Multi: `` `[[foo]]` `` and ```[[bar]]``` and [[pve]]')).toEqual(['pve']);
+    expect(
+      wikiLinks(
+        [
+          'Before [[pve]].',
+          '```toml',
+          '[[dismiss]]',
+          'app = "demo"',
+          '```',
+          'Middle [[svc-traefik]].',
+          '~~~toml',
+          '[[also-dismiss]]',
+          '~~~',
+          'After [[qbit]].',
+        ].join('\n'),
+      ),
+    ).toEqual(['pve', 'svc-traefik', 'qbit']);
+  });
+
+  it('handles fence nesting, list/blockquote fences, multiline code spans, and unmatched backticks', () => {
+    // 4-backtick fence is not closed by 3 backticks; backtick fence is not closed by tildes.
+    expect(
+      wikiLinks(
+        [
+          '````markdown',
+          '```toml',
+          '[[dismiss]]',
+          '```',
+          '~~~',
+          '[[still-code]]',
+          '````',
+          'Outside [[pve]].',
+        ].join('\n'),
+      ),
+    ).toEqual(['pve']);
+
+    // Fenced code blocks indented inside a list item or inside a blockquote.
+    expect(
+      wikiLinks(
+        [
+          '10. Add a dismissal:',
+          '',
+          '    ```toml',
+          '    [[dismiss]]',
+          '    ```',
+          '',
+          '> ```toml',
+          '> [[quoted-dismiss]]',
+          '',
+          'Restart [[svc-traefik]].',
+        ].join('\n'),
+      ),
+    ).toEqual(['svc-traefik']);
+
+    // Multiline inline code span inside a paragraph.
+    expect(wikiLinks('Use `first\n[[dismiss]]\nlast` on [[pve]].')).toEqual(['pve']);
+
+    // Unmatched backticks (single, double, across paragraphs/lists/headings) do not swallow links.
+    expect(wikiLinks('Stray ` backtick then [[pve]]')).toEqual(['pve']);
+    expect(wikiLinks('Unmatched `` then `[[dismiss]]` and [[pve]]')).toEqual(['pve']);
+    expect(wikiLinks('Para 1 stray `\n\nPara 2 [[pve]] and `[[dismiss]]`')).toEqual(['pve']);
+    expect(wikiLinks('- Item 1 stray `\n- Item 2 [[pve]] and `[[dismiss]]`')).toEqual(['pve']);
+    expect(wikiLinks('# Heading `\nBody [[pve]] and `[[dismiss]]`')).toEqual(['pve']);
+
+    // Escaped backticks outside code vs literal backslash inside code.
+    expect(wikiLinks('\\`[[pve]]`')).toEqual(['pve']);
+    expect(wikiLinks('\\\\`[[dismiss]]` and [[pve]]')).toEqual(['pve']);
+    expect(wikiLinks('`\\` and [[qbit]]')).toEqual(['qbit']);
+  });
+
+  it('produces no dangling-ref and extracts no reference for [[id]] inside code', () => {
+    const model = build(yaml`
+      version: 1
+      nodes:
+        - { id: pve, kind: host }
+      services:
+        - { id: svc-traefik, name: Traefik, node: pve, kind: container }
+      procedures:
+        - id: proc-triage
+          title: Triage alerts
+          body: |
+            Add a dismissal entry (\`[[dismiss]]\`: app, id, reason) or \`\` \`[[foo]]\` \`\`.
+            Known id in code: \`[[pve]]\`.
+
+            \`\`\`toml
+            [[dismiss]]
+            app = "demo"
+            \`\`\`
+
+            ~~~toml
+            [[pve]]
+            ~~~
+
+            Check [[pve]] and \`[[dismiss]]\` and [[svc-traefik]].
+
+            Stray \` then [[pve]].
+    `);
+    expect(model.problems).toEqual([]);
+    const refs = collectRefs(model).filter((r) => r.owner === 'proc-triage');
+    expect(refs.map((r) => r.target)).toEqual(['pve', 'svc-traefik', 'pve']);
   });
 
   it('validates the examples strictly', () => {

@@ -1,6 +1,11 @@
 /** Reference checks (dangling or wrong-kind ids, parent cycles) and derived edges. */
 import { SECTION_KIND, type Edge, type EdgeKind, type Problem } from '../../shared/model.js';
-import { ID_PATTERN, SECTION_KEYS, type SectionKey } from '../../shared/schema.js';
+import {
+  ID_PATTERN,
+  SECTION_KEYS,
+  type SectionItem,
+  type SectionKey,
+} from '../../shared/schema.js';
 import { COMMON_MARKDOWN_FIELDS, MARKDOWN_FIELDS, wikiLinks } from '../../shared/wikilinks.js';
 import type { Origin } from './merge.js';
 import { formatPath, lineOf, type PathSegment } from './parse.js';
@@ -21,7 +26,9 @@ interface RefSite {
 }
 
 /** Every reference in the model, in a stable order. */
-export function collectRefs(s: Sections): RefSite[] {
+export function collectRefs(s: {
+  readonly [K in SectionKey]: readonly SectionItem<K>[];
+}): RefSite[] {
   const out: RefSite[] = [];
   const add = (
     owner: string,

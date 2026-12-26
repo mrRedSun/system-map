@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import ReactMarkdown, { type Components, type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { WIKILINK } from '../../shared/wikilinks';
+import { replaceWikiLinks } from '../../shared/wikilinks';
 import { AppContext } from '@/app-context';
 import { EntityLink } from '@/components/EntityLink';
 import { cn } from '@/lib/utils';
@@ -53,8 +53,8 @@ const components: Components = {
 const transformUrl = (url: string) =>
   url.startsWith(ENTITY_SCHEME) && /^entity:[a-z0-9-]+$/.test(url) ? url : safeUrl(url);
 
-const linkEntities = (text: string) =>
-  text.replace(WIKILINK, (_, id: string) => `[${id}](${ENTITY_SCHEME}${id})`);
+const linkEntities = (text: string, inline = false) =>
+  replaceWikiLinks(text, (id) => `[${id}](${ENTITY_SCHEME}${id})`, { inline });
 
 /** Markdown from the data files. Raw HTML is never rendered; `[[id]]` links to an entity. */
 export function Markdown({ children, className }: { children?: string; className?: string }) {
@@ -134,7 +134,7 @@ export function InlineMarkdown({
         urlTransform={transformUrl}
         components={links ? inlineComponents : unlinkedComponents}
       >
-        {linkEntities(oneLine(children))}
+        {linkEntities(oneLine(children), true)}
       </ReactMarkdown>
     </span>
   );
